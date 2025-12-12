@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Train Ticket Reservation System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #232526, #414345);
+      color: #fff;
+    }
+    .card {
+      border-radius: 20px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    }
+    .nav-tabs .nav-link.active {
+      background-color: #232526;
+      color: #fff;
+      border-radius: 10px 10px 0 0;
+    }
+    .btn-custom {
+      background-color: #232526;
+      color: #fff;
+      border-radius: 10px;
+    }
+    .btn-danger {
+      border-radius: 10px;
+    }
+    .theme-btn {
+      margin-top: 20px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 15px;
+      padding: 10px 30px;
+      background: linear-gradient(90deg, #232526 0%, #414345 100%);
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 16px rgba(31, 38, 135, 0.15);
+      transition: background 0.2s;
+    }
+    .theme-btn:hover {
+      background: linear-gradient(90deg, #414345 0%, #232526 100%);
+      color: #fff;
+    }
+    .fade {
+      transition: opacity 0.5s ease-in-out;
+    }
+    .seat-map {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+    .seat {
+      width: 40px;
+      height: 40px;
+      background: #e0e0e0;
+      color: #232526;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      border: 2px solid #232526;
+    }
+    .seat.selected {
+      background: #232526;
+      color: #fff;
+      border: 2px solid #414345;
+    }
+    .seat.booked {
+      background: #d7263d;
+      color: #fff;
+      cursor: not-allowed;
+      border: 2px solid #d7263d;
+    }
+    @media (max-width: 600px) {
+      .seat-map {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .seat {
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
+      }
+    }
+    .lang-btn {
+      margin-right: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 6px 18px;
+      background: #232526;
+      color: #fff;
+      border: none;
+      transition: background 0.2s;
+    }
+    .lang-btn.active {
+      background: #414345;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-5">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0" id="appTitle">Train Ticket Reservation System</h2>
+        <div>
+          <button class="lang-btn" id="enBtn">EN</button>
+          <button class="lang-btn" id="hiBtn">हिंदी</button>
+          <button class="btn btn-sm btn-light ms-2" id="adminLoginBtn">Admin Login</button>
+          <button class="btn btn-sm btn-outline-light ms-2" id="adminLogoutBtn" style="display:none">Admin Logout</button>
+        </div>
+      </div>
+      <button class="theme-btn" id="themeBtn">Switch Theme</button>
+      <div id="authSection" class="mb-4">
+        <form id="loginForm" class="row g-2">
+          <div class="col-md-4">
+            <input type="text" class="form-control" id="username" placeholder="Username" required>
+          </div>
+          <div class="col-md-4">
+            <input type="password" class="form-control" id="password" placeholder="Password" required>
+          </div>
+          <div class="col-md-4">
+            <button type="submit" class="btn btn-custom w-100">Login/Register</button>
+          </div>
+        </form>
+      </div>
+      <ul class="nav nav-tabs mb-3" id="myTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="book-tab" data-bs-toggle="tab" data-bs-target="#book" type="button" role="tab">Book Ticket</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="view-tab" data-bs-toggle="tab" data-bs-target="#view" type="button" role="tab">View Tickets</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="cancel-tab" data-bs-toggle="tab" data-bs-target="#cancel" type="button" role="tab">Cancel Ticket</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="trains-tab" data-bs-toggle="tab" data-bs-target="#trains" type="button" role="tab">Train Timings</button>
+        </li>
+        <li class="nav-item" role="presentation" id="adminNav">
+          <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">Admin</button>
+        </li>
+      </ul>
+  <div class="tab-content" id="myTabContent">
+        <!-- Book Ticket Tab -->
+        <div class="tab-pane fade show active" id="book" role="tabpanel">
+          <form id="bookForm" class="row g-3">
+            <div class="col-md-6">
+              <input type="text" class="form-control" id="passengerName" placeholder="Passenger Name" required>
+            </div>
+            <div class="col-md-6">
+              <select class="form-select" id="trainSelect" required>
+                <option value="">Select Train</option>
+                <option>Express 101</option>
+                <option>Local 202</option>
+                <option>Superfast 303</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <input type="date" class="form-control" id="travelDate" required>
+            </div>
+            <div class="col-md-6">
+              <input type="time" class="form-control" id="travelTime" required>
+            </div>
+            <div class="col-12">
+              <div class="mb-2">Select Seat:</div>
+              <div class="seat-map" id="seatMap"></div>
+            </div>
+            <div class="col-md-6">
+              <input type="number" class="form-control" id="ticketPrice" placeholder="Ticket Price" min="100" max="1000" required readonly>
+            </div>
+            <div class="col-md-6">
+              <button type="button" class="btn btn-custom w-100" id="payBtn">Simulate Payment</button>
+              <button type="submit" class="btn btn-custom w-100 mt-2">Book Ticket</button>
+            </div>
+          </form>
+        </div>
+        <!-- View Tickets Tab -->
+        <div class="tab-pane fade" id="view" role="tabpanel">
+          <input type="text" class="form-control mb-3" id="searchInput" placeholder="Search by passenger name...">
+          <ul class="list-group" id="ticketList"></ul>
+          <button class="btn btn-custom mt-3" id="exportBtn">Export to PDF</button>
+        </div>
+        <!-- Cancel Ticket Tab -->
+        <div class="tab-pane fade" id="cancel" role="tabpanel">
+          <form id="cancelForm" class="row g-3">
+            <div class="col-md-8">
+              <select class="form-select" id="cancelSelect" required>
+                <option value="">Select Ticket to Cancel</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <button type="submit" class="btn btn-danger w-100">Cancel Ticket</button>
+            </div>
+          </form>
+        </div>
+        <!-- Train Timings Tab -->
+        <div class="tab-pane fade" id="trains" role="tabpanel">
+          <div class="d-flex justify-content-between mb-3">
+            <h5>Train Timings & Routes</h5>
+            <button class="btn btn-custom" id="refreshTrains">Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-dark table-striped" id="trainsTable">
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>From</th><th>To</th><th>Dep</th><th>Arr</th><th>Capacity</th><th>Available</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Admin Tab -->
+        <div class="tab-pane fade" id="admin" role="tabpanel">
+          <div class="d-flex justify-content-between mb-3">
+            <h5>Admin: Manage Trains</h5>
+            <div>
+              <button class="btn btn-custom" id="addTrainBtn">Add Train</button>
+              <button class="btn btn-custom" id="seedTrainsBtn">Seed Default Trains</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-dark table-striped" id="adminTable">
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>From</th><th>To</th><th>Dep</th><th>Arr</th><th>Capacity</th><th>Booked</th><th>Actions</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  // Storage: trains and tickets persisted in localStorage
+  let tickets = JSON.parse(localStorage.getItem('tickets') || '[]');
+  let trains = JSON.parse(localStorage.getItem('trains') || 'null');
+  let isDark = true;
+  let selectedSeat = null;
+  let bookedSeats = [];
+  let currentUser = null;
+    let language = 'en';
+  let selectedTrainId = null;
+
+  function saveTrains() { localStorage.setItem('trains', JSON.stringify(trains)); }
+  function saveTickets() { localStorage.setItem('tickets', JSON.stringify(tickets)); }
+
+  function seedDefaultTrains() {
+        trains = [
+          {id:1, name:'Rajdhani Express', from:'New Delhi', to:'Mumbai Central', depart:'16:25', arrive:'08:35', capacity:72, bookedSeats:[], route:[{stop:'New Delhi',time:'16:25'},{stop:'Kota',time:'21:30'},{stop:'Vadodara',time:'05:00'},{stop:'Mumbai Central',time:'08:35'}]},
+          {id:2, name:'Shatabdi Express', from:'Chennai Central', to:'Bengaluru City', depart:'06:00', arrive:'10:10', capacity:72, bookedSeats:[], route:[{stop:'Chennai Central',time:'06:00'},{stop:'Katpadi',time:'07:30'},{stop:'Bengaluru City',time:'10:10'}]},
+          {id:3, name:'Duronto Express', from:'Howrah', to:'Pune', depart:'20:00', arrive:'04:00', capacity:72, bookedSeats:[], route:[{stop:'Howrah',time:'20:00'},{stop:'Nagpur',time:'12:00'},{stop:'Pune',time:'04:00'}]},
+          {id:4, name:'Garib Rath', from:'Lucknow', to:'Delhi', depart:'22:30', arrive:'06:30', capacity:72, bookedSeats:[], route:[{stop:'Lucknow',time:'22:30'},{stop:'Kanpur',time:'23:30'},{stop:'Delhi',time:'06:30'}]},
+          {id:5, name:'Vande Bharat Express', from:'Varanasi', to:'New Delhi', depart:'06:00', arrive:'14:00', capacity:72, bookedSeats:[], route:[{stop:'Varanasi',time:'06:00'},{stop:'Prayagraj',time:'07:30'},{stop:'Kanpur',time:'09:00'},{stop:'New Delhi',time:'14:00'}]},
+          {id:6, name:'Mysuru Express', from:'Mysuru', to:'Chennai', depart:'20:00', arrive:'06:00', capacity:72, bookedSeats:[], route:[{stop:'Mysuru',time:'20:00'},{stop:'Bengaluru',time:'22:30'},{stop:'Chennai',time:'06:00'}]},
+          {id:7, name:'Humsafar Express', from:'Ahmedabad', to:'Patna', depart:'15:00', arrive:'18:00', capacity:72, bookedSeats:[], route:[{stop:'Ahmedabad',time:'15:00'},{stop:'Jaipur',time:'22:00'},{stop:'Varanasi',time:'12:00'},{stop:'Patna',time:'18:00'}]},
+          {id:8, name:'Tejas Express', from:'Mumbai', to:'Goa', depart:'05:00', arrive:'13:00', capacity:72, bookedSeats:[], route:[{stop:'Mumbai',time:'05:00'},{stop:'Ratnagiri',time:'09:00'},{stop:'Goa',time:'13:00'}]},
+          {id:9, name:'Jan Shatabdi', from:'Delhi', to:'Amritsar', depart:'07:00', arrive:'13:00', capacity:72, bookedSeats:[], route:[{stop:'Delhi',time:'07:00'},{stop:'Ambala',time:'10:00'},{stop:'Amritsar',time:'13:00'}]},
+          {id:10, name:'Kolkata Mail', from:'Mumbai', to:'Howrah', depart:'20:30', arrive:'06:30', capacity:72, bookedSeats:[], route:[{stop:'Mumbai',time:'20:30'},{stop:'Nagpur',time:'10:00'},{stop:'Howrah',time:'06:30'}]}
+        ];
+        saveTrains();
+      }
+
+  if (!trains || !Array.isArray(trains)) seedDefaultTrains();
+    // Multi-language support
+    const translations = {
+      en: {
+        appTitle: 'Train Ticket Reservation System',
+        passengerName: 'Passenger Name',
+        selectTrain: 'Select Train',
+        selectSeat: 'Select Seat:',
+        ticketPrice: 'Ticket Price',
+        simulatePayment: 'Simulate Payment',
+        bookTicket: 'Book Ticket',
+        search: 'Search by passenger name...',
+        export: 'Export to PDF',
+        cancel: 'Cancel Ticket',
+        selectCancel: 'Select Ticket to Cancel',
+        loginRegister: 'Login/Register',
+        username: 'Username',
+        password: 'Password',
+        theme: 'Switch Theme',
+        notificationBook: 'Ticket booked successfully!',
+        notificationCancel: 'Ticket canceled successfully!',
+        notificationLogin: 'Logged in as ',
+        notificationPayment: 'Payment simulated!'
+      },
+      hi: {
+        appTitle: 'ट्रेन टिकट आरक्षण प्रणाली',
+        passengerName: 'यात्री का नाम',
+        selectTrain: 'ट्रेन चुनें',
+        selectSeat: 'सीट चुनें:',
+        ticketPrice: 'टिकट मूल्य',
+        simulatePayment: 'भुगतान सिमुलेट करें',
+        bookTicket: 'टिकट बुक करें',
+        search: 'यात्री नाम से खोजें...',
+        export: 'पीडीएफ में निर्यात करें',
+        cancel: 'टिकट रद्द करें',
+        selectCancel: 'रद्द करने के लिए टिकट चुनें',
+        loginRegister: 'लॉगिन/रजिस्टर',
+        username: 'उपयोगकर्ता नाम',
+        password: 'पासवर्ड',
+        theme: 'थीम बदलें',
+        notificationBook: 'टिकट सफलतापूर्वक बुक किया गया!',
+        notificationCancel: 'टिकट सफलतापूर्वक रद्द किया गया!',
+        notificationLogin: 'लॉग इन किया ',
+        notificationPayment: 'भुगतान सिमुलेट किया गया!'
+      }
+    };
+    function setLanguage(lang) {
+      language = lang;
+      document.getElementById('appTitle').textContent = translations[lang].appTitle;
+      document.getElementById('passengerName').placeholder = translations[lang].passengerName;
+      document.getElementById('trainSelect').options[0].text = translations[lang].selectTrain;
+      document.getElementById('ticketPrice').placeholder = translations[lang].ticketPrice;
+      document.getElementById('payBtn').textContent = translations[lang].simulatePayment;
+      document.getElementById('bookForm').querySelector('button[type="submit"]').textContent = translations[lang].bookTicket;
+      document.getElementById('searchInput').placeholder = translations[lang].search;
+      document.getElementById('exportBtn').textContent = translations[lang].export;
+      document.getElementById('cancelForm').querySelector('button[type="submit"]').textContent = translations[lang].cancel;
+      document.getElementById('cancelSelect').options[0].text = translations[lang].selectCancel;
+      document.getElementById('username').placeholder = translations[lang].username;
+      document.getElementById('password').placeholder = translations[lang].password;
+      document.getElementById('loginForm').querySelector('button[type="submit"]').textContent = translations[lang].loginRegister;
+      document.getElementById('themeBtn').textContent = translations[lang].theme;
+      document.getElementById('bookForm').querySelector('.mb-2').textContent = translations[lang].selectSeat;
+    }
+    document.getElementById('enBtn').onclick = function() { setLanguage('en'); this.classList.add('active'); document.getElementById('hiBtn').classList.remove('active'); };
+    document.getElementById('hiBtn').onclick = function() { setLanguage('hi'); this.classList.add('active'); document.getElementById('enBtn').classList.remove('active'); };
+    setLanguage('en');
+    // Authentication
+    document.getElementById('loginForm').onsubmit = function(e) {
+      e.preventDefault();
+      const user = document.getElementById('username').value;
+      const pass = document.getElementById('password').value;
+      if (user && pass) {
+        currentUser = user;
+        showNotification(translations[language].notificationLogin + user);
+        document.getElementById('authSection').style.display = 'none';
+      }
+    };
+    // Seat map
+    function renderSeatMap() {
+      const seatMap = document.getElementById('seatMap');
+      seatMap.innerHTML = '';
+      const train = trains.find(t => t.id === selectedTrainId);
+      const capacity = train ? train.capacity : 36;
+      bookedSeats = train ? (train.bookedSeats || []) : [];
+      for (let i = 1; i <= capacity; i++) {
+        const seat = document.createElement('div');
+        seat.className = 'seat';
+        seat.textContent = i;
+        if (bookedSeats.includes(i)) {
+          seat.classList.add('booked');
+        } else if (selectedSeat === i) {
+          seat.classList.add('selected');
+        }
+        seat.onclick = function() {
+          if (!seat.classList.contains('booked')) {
+            selectedSeat = i;
+            renderSeatMap();
+            calculatePrice();
+          }
+        };
+        seatMap.appendChild(seat);
+      }
+    }
+    renderSeatMap();
+    // Price calculation
+    function calculatePrice() {
+      const sel = document.getElementById('trainSelect').value;
+      const trainId = sel ? parseInt(sel,10) : null;
+      const train = trains.find(t => t.id === trainId);
+      let base = 300;
+      if (train) {
+        if (train.name.includes('Express')) base = 500;
+        if (train.name.includes('Superfast')) base = 700;
+      }
+      if (selectedSeat && selectedSeat % 6 === 0) base += 100; // window seat premium
+      document.getElementById('ticketPrice').value = base;
+    }
+    document.getElementById('trainSelect').onchange = function() {
+      const val = this.value;
+      selectedTrainId = val ? parseInt(val,10) : null;
+      selectedSeat = null;
+      renderSeatMap();
+      calculatePrice();
+    };
+
+    function populateTrainSelect() {
+      const sel = document.getElementById('trainSelect');
+      sel.innerHTML = '<option value="">'+translations[language].selectTrain+'</option>';
+      trains.forEach(t => {
+        const opt = document.createElement('option'); opt.value = t.id; opt.text = t.name; sel.appendChild(opt);
+      });
+    }
+
+    function renderTrainTimings() {
+      const tbody = document.querySelector('#trainsTable tbody'); tbody.innerHTML = '';
+      trains.forEach(t => {
+        const tr = document.createElement('tr');
+        const available = t.capacity - (t.bookedSeats ? t.bookedSeats.length : 0);
+        tr.innerHTML = `<td>${t.id}</td><td>${t.name}</td><td>${t.from}</td><td>${t.to}</td><td>${t.depart}</td><td>${t.arrive}</td><td>${t.capacity}</td><td>${available}</td><td><button class='btn btn-sm btn-outline-light' onclick='showRoute(${t.id})'>View Route</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function refreshAdminTable() {
+      const tbody = document.querySelector('#adminTable tbody'); tbody.innerHTML = '';
+      trains.forEach(t => {
+        const tr = document.createElement('tr');
+        const booked = t.bookedSeats ? t.bookedSeats.length : 0;
+        tr.innerHTML = `<td>${t.id}</td><td>${t.name}</td><td>${t.from}</td><td>${t.to}</td><td>${t.depart}</td><td>${t.arrive}</td><td>${t.capacity}</td><td>${booked}</td><td><button class='btn btn-sm btn-light edit' data-id='${t.id}'>Edit</button> <button class='btn btn-sm btn-danger del' data-id='${t.id}'>Delete</button> <button class='btn btn-sm btn-outline-light' onclick='showRoute(${t.id})'>View Route</button></td>`;
+        tbody.appendChild(tr);
+      });
+      // attach handlers
+      document.querySelectorAll('#adminTable .edit').forEach(btn => btn.onclick = function(){ editTrain(parseInt(this.dataset.id,10)); });
+      document.querySelectorAll('#adminTable .del').forEach(btn => btn.onclick = function(){ deleteTrain(parseInt(this.dataset.id,10)); });
+    }
+
+    // Open modal-based train editor in 'add' mode
+    function addTrainInteractive() {
+      if (!requireAdmin()) return;
+      showRouteEditor('add');
+    }
+
+    // Open modal-based train editor in 'edit' mode for the given id
+    function editTrain(id) {
+      if (!requireAdmin()) return;
+      showRouteEditor('edit', id);
+    }
+
+    function deleteTrain(id) {
+      if (!confirm('Delete train ID '+id+'? This will remove related bookings.')) return;
+      trains = trains.filter(t=>t.id!==id);
+      // remove tickets for this train
+      tickets = tickets.filter(k=>k.trainId!==id);
+      saveTrains(); saveTickets(); populateTrainSelect(); renderTrainTimings(); refreshAdminTable(); updateTickets();
+    }
+    // Payment simulation
+    document.getElementById('payBtn').onclick = function() {
+      if (selectedSeat && document.getElementById('trainSelect').value) {
+        showNotification(translations[language].notificationPayment);
+      }
+    };
+    // Book Ticket
+    document.getElementById('bookForm').onsubmit = function(e) {
+      e.preventDefault();
+      if (!currentUser) {
+        showNotification('Please login first!');
+        return;
+      }
+      const name = document.getElementById('passengerName').value;
+      const trainId = parseInt(document.getElementById('trainSelect').value,10);
+      const train = trains.find(t=>t.id===trainId);
+      const date = document.getElementById('travelDate').value;
+      const time = document.getElementById('travelTime').value;
+      const price = document.getElementById('ticketPrice').value;
+      if (name && train && date && time && price && selectedSeat) {
+        const ticket = { name, trainId: train.id, trainName: train.name, date, time, price, seat: selectedSeat, user: currentUser };
+        tickets.push(ticket);
+        // mark seat booked on train
+        if (!train.bookedSeats) train.bookedSeats = [];
+        train.bookedSeats.push(selectedSeat);
+        saveTrains(); saveTickets();
+        bookedSeats.push(selectedSeat);
+        selectedSeat = null;
+        renderSeatMap();
+        updateTickets();
+        document.getElementById('bookForm').reset();
+        calculatePrice();
+        showNotification(translations[language].notificationBook);
+      }
+    };
+    // View Tickets
+    function updateTickets() {
+      const ticketList = document.getElementById('ticketList');
+      ticketList.innerHTML = '';
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      tickets.filter(t => t.user === currentUser && t.name.toLowerCase().includes(search)).forEach(ticket => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item';
+        li.innerHTML = `<strong>${ticket.name}</strong> | ${ticket.train} | ${ticket.date} ${ticket.time} | ₹${ticket.price} | Seat: ${ticket.seat}`;
+        ticketList.appendChild(li);
+      });
+      updateCancelSelect();
+    }
+    document.getElementById('searchInput').oninput = updateTickets;
+    // Cancel Ticket
+    function updateCancelSelect() {
+      const cancelSelect = document.getElementById('cancelSelect');
+      cancelSelect.innerHTML = `<option value="">${translations[language].selectCancel}</option>`;
+      tickets.filter(t => t.user === currentUser).forEach((ticket, idx) => {
+        const option = document.createElement('option');
+        option.value = idx;
+        option.textContent = `${ticket.name} | ${ticket.train} | ${ticket.date} ${ticket.time} | Seat: ${ticket.seat}`;
+        cancelSelect.appendChild(option);
+      });
+    }
+    document.getElementById('cancelForm').onsubmit = function(e) {
+      e.preventDefault();
+      const idx = document.getElementById('cancelSelect').value;
+      if (idx !== '') {
+        const ticket = tickets[idx];
+        // remove seat from train booking
+        const t = trains.find(x=>x.id===ticket.trainId);
+        if (t && t.bookedSeats) t.bookedSeats = t.bookedSeats.filter(s=>s !== ticket.seat);
+        tickets.splice(idx, 1);
+        saveTrains(); saveTickets();
+        renderSeatMap();
+        updateTickets();
+        showNotification(translations[language].notificationCancel);
+      }
+    };
+    // Notification
+    function showNotification(msg) {
+      const notif = document.createElement('div');
+      notif.className = 'alert alert-success position-fixed top-0 start-50 translate-middle-x mt-3';
+      notif.style.zIndex = 9999;
+      notif.textContent = msg;
+      document.body.appendChild(notif);
+      setTimeout(() => notif.remove(), 2000);
+    }
+    // Export to PDF
+    document.getElementById('exportBtn').onclick = function() {
+      const doc = new window.jspdf.jsPDF();
+      doc.setFont('helvetica', 'bold');
+      doc.text(translations[language].appTitle, 10, 10);
+      let y = 20;
+      tickets.filter(t => t.user === currentUser).forEach(ticket => {
+        doc.text(`Name: ${ticket.name}, Train: ${ticket.trainName || ticket.train}, Date: ${ticket.date}, Time: ${ticket.time}, Price: ₹${ticket.price}, Seat: ${ticket.seat}`, 10, y);
+        y += 10;
+      });
+      doc.save('tickets.pdf');
+    };
+    // Theme toggle with multiple color options
+    const themes = [
+      {
+        background: 'linear-gradient(135deg, #232526 0%, #414345 100%)',
+        color: '#fff'
+      },
+      {
+        background: 'linear-gradient(135deg, #f5f7fa 0%, #e0e0e0 100%)',
+        color: '#232526'
+      },
+      {
+        background: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+        color: '#232526'
+      },
+      {
+        background: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)',
+        color: '#232526'
+      }
+    ];
+    let themeIndex = 0;
+    document.getElementById('themeBtn').onclick = function() {
+      themeIndex = (themeIndex + 1) % themes.length;
+      document.body.style.background = themes[themeIndex].background;
+      document.body.style.color = themes[themeIndex].color;
+    };
+    
+    // Ensure Bootstrap tab navigation works
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tabBtn => {
+      tabBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const tabTrigger = new bootstrap.Tab(tabBtn);
+        tabTrigger.show();
+      });
+    });
+
+    // Admin protection (client-side)
+    const adminNav = document.getElementById('adminNav');
+    function updateAdminUI() {
+      const isAdmin = sessionStorage.getItem('isAdmin') === 'true';
+      if (!isAdmin) {
+        adminNav.style.display = 'none';
+        document.getElementById('adminLogoutBtn').style.display = 'none';
+        document.getElementById('adminLoginBtn').style.display = 'inline-block';
+      } else {
+        adminNav.style.display = 'block';
+        document.getElementById('adminLogoutBtn').style.display = 'inline-block';
+        document.getElementById('adminLoginBtn').style.display = 'none';
+      }
+    }
+
+    document.getElementById('adminLoginBtn').onclick = function() {
+      const pass = prompt('Enter admin password:');
+      // default password: admin123 (change later)
+      if (pass === 'admin123') {
+        sessionStorage.setItem('isAdmin','true');
+        updateAdminUI();
+        populateTrainSelect(); renderTrainTimings(); refreshAdminTable(); updateTickets();
+        showNotification('Admin access granted');
+      } else {
+        showNotification('Invalid admin password');
+      }
+    };
+
+    document.getElementById('adminLogoutBtn').onclick = function() {
+      sessionStorage.removeItem('isAdmin');
+      updateAdminUI();
+      showNotification('Admin logged out');
+    };
+
+    // Protect admin actions by gating based on session flag
+    function requireAdmin(action) {
+      if (sessionStorage.getItem('isAdmin') === 'true') return true;
+      alert('Admin only: please login');
+      return false;
+    }
+
+    // Wrap admin buttons
+    document.getElementById('addTrainBtn').onclick = function(){ if (requireAdmin()) addTrainInteractive(); };
+    document.getElementById('seedTrainsBtn').onclick = function(){ if (requireAdmin() && confirm('Seed default trains? This will overwrite current trains.')){ seedDefaultTrains(); populateTrainSelect(); renderTrainTimings(); refreshAdminTable(); } };
+
+    // initial admin UI state
+    updateAdminUI();
+    // Initialize UI data
+    populateTrainSelect(); renderTrainTimings(); refreshAdminTable(); updateTickets();
+
+  document.getElementById('refreshTrains').onclick = function(){ renderTrainTimings(); };
+  
+  // Show route modal
+  function showRoute(trainId) {
+    const t = trains.find(x=>x.id===trainId);
+    if (!t) return;
+    const body = document.getElementById('routeModalBody');
+    if (!t.route || !t.route.length) {
+      body.innerHTML = '<div class="alert alert-info">No route available for this train.</div>';
+    } else {
+      let html = '<ul class="list-group">';
+      t.route.forEach(s => { html += `<li class="list-group-item"><strong>${s.time}</strong> — ${s.stop}</li>`; });
+      html += '</ul>';
+      body.innerHTML = html;
+    }
+    const modal = new bootstrap.Modal(document.getElementById('routeModal'));
+    modal.show();
+  }
+  </script>
+  <!-- Route modal -->
+  <div class="modal fade" id="routeModal" tabindex="-1" aria-labelledby="routeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="routeModalLabel">Train Route & Timings</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="routeModalBody"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+      </div>
+    </div>
+  </div>
+      <!-- Route / Train Editor modal -->
+      <div class="modal fade" id="routeEditorModal" tabindex="-1" aria-labelledby="routeEditorLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="routeEditorLabel">Train Editor</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <form id="routeEditorForm">
+                <input type="hidden" id="editorMode" value="add">
+                <input type="hidden" id="editorTrainId" value="">
+                <div class="row g-2 mb-2">
+                  <div class="col-md-6"><input class="form-control" id="editorName" placeholder="Train name" required></div>
+                  <div class="col-md-3"><input class="form-control" id="editorFrom" placeholder="From" required></div>
+                  <div class="col-md-3"><input class="form-control" id="editorTo" placeholder="To" required></div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-md-3"><input class="form-control" id="editorDepart" placeholder="Depart HH:MM" required></div>
+                  <div class="col-md-3"><input class="form-control" id="editorArrive" placeholder="Arrive HH:MM" required></div>
+                  <div class="col-md-3"><input type="number" class="form-control" id="editorCapacity" placeholder="Capacity" value="36" required></div>
+                  <div class="col-md-3"><input class="form-control" id="editorStops" placeholder="Route (stop@HH:MM, comma separated)"></div>
+                </div>
+              </form>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn btn-custom" id="saveRouteBtn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <script>
+        function showRouteEditor(mode, trainId) {
+          const modalEl = document.getElementById('routeEditorModal');
+          const modal = new bootstrap.Modal(modalEl);
+          document.getElementById('editorMode').value = mode;
+          if (mode === 'add') {
+            document.getElementById('routeEditorLabel').textContent = 'Add Train';
+            document.getElementById('editorTrainId').value = '';
+            document.getElementById('editorName').value = '';
+            document.getElementById('editorFrom').value = '';
+            document.getElementById('editorTo').value = '';
+            document.getElementById('editorDepart').value = '';
+            document.getElementById('editorArrive').value = '';
+            document.getElementById('editorCapacity').value = 36;
+            document.getElementById('editorStops').value = '';
+          } else {
+            const t = trains.find(x=>x.id===trainId);
+            if (!t) return; 
+            document.getElementById('routeEditorLabel').textContent = 'Edit Train';
+            document.getElementById('editorTrainId').value = t.id;
+            document.getElementById('editorName').value = t.name || '';
+            document.getElementById('editorFrom').value = t.from || '';
+            document.getElementById('editorTo').value = t.to || '';
+            document.getElementById('editorDepart').value = t.depart || '';
+            document.getElementById('editorArrive').value = t.arrive || '';
+            document.getElementById('editorCapacity').value = t.capacity || 36;
+            document.getElementById('editorStops').value = (t.route ? t.route.map(r=>r.stop+'@'+r.time).join(',') : '');
+          }
+          modal.show();
+        }
+
+        document.getElementById('saveRouteBtn').onclick = function() {
+          const mode = document.getElementById('editorMode').value;
+          const idVal = document.getElementById('editorTrainId').value;
+          const name = document.getElementById('editorName').value.trim();
+          const from = document.getElementById('editorFrom').value.trim();
+          const to = document.getElementById('editorTo').value.trim();
+          const depart = document.getElementById('editorDepart').value.trim();
+          const arrive = document.getElementById('editorArrive').value.trim();
+          const cap = parseInt(document.getElementById('editorCapacity').value,10) || 36;
+          const routeStr = document.getElementById('editorStops').value.trim();
+          const route = routeStr ? routeStr.split(',').map(s=>{ const [stop,time]=s.split('@'); return {stop:(stop||'').trim(), time:(time||'').trim()}; }) : [];
+          if (!name || !from || !to) { alert('Please fill required fields'); return; }
+          let auctions = null; // placeholder to avoid lint
+          if (mode === 'add') {
+            const id = trains.length ? Math.max(...trains.map(t=>t.id))+1 : 1;
+            trains.push({ id, name, from, to, depart, arrive, capacity:cap, bookedSeats:[], route });
+          } else {
+            const id = parseInt(idVal,10);
+            const t = trains.find(x=>x.id===id); if (!t) return;
+            t.name = name; t.from = from; t.to = to; t.depart = depart; t.arrive = arrive; t.capacity = cap; t.route = route;
+            if (!t.bookedSeats) t.bookedSeats = [];
+            t.bookedSeats = t.bookedSeats.filter(s => s <= cap);
+          }
+          saveTrains(); populateTrainSelect(); renderTrainTimings(); refreshAdminTable(); renderSeatMap();
+          const modalEl = document.getElementById('routeEditorModal');
+          const modalObj = bootstrap.Modal.getInstance(modalEl);
+          if (modalObj) modalObj.hide();
+        };
+      </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
